@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3b2a1c">
+<title>ChessLab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fraunces:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4ebdc;--card:rgba(255,252,246,.8);--tx:#2d2118;--mu:#7d6a55;--gold:#8b5a2b;--win:#4f9a5b;--dr:#b9ab94;--loss:#c8473a;--lt:#f0d9b5;--dk:#b58863;--ln:rgba(120,90,50,.2);--hl:rgba(185,119,47,.14);--sh:0 8px 30px rgba(74,50,34,.10);--nav:#3b2a1c}
+[data-theme=dark]{--bg:#16100b;--card:rgba(48,35,25,.7);--tx:#f1e6d3;--mu:#b39b7e;--gold:#e0a85c;--ln:rgba(255,230,190,.14);--hl:rgba(224,168,92,.15);--sh:0 8px 30px rgba(0,0,0,.45);--nav:#0f0a06}
+*{box-sizing:border-box}body{margin:0;font:15px Inter,system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,var(--hl),transparent),var(--bg);color:var(--tx);min-height:100vh}
+nav{position:fixed;left:0;top:0;bottom:0;width:190px;background:var(--nav);padding:20px 12px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.lg{font:700 24px Fraunces,Georgia,serif;color:#f6ecd9;margin:0 8px 18px}.lg span{color:#e0b56a}
+nav button{background:none;border:0;color:#cdb99b;text-align:left;padding:11px 12px;border-radius:10px;font:600 14px Inter,sans-serif;cursor:pointer}
+nav button:hover{background:rgba(255,255,255,.07)}nav button.on{background:#e0a85c;color:#2d2118}#th{margin-top:auto}
+main{margin-left:190px;padding:22px 24px 40px;max-width:1150px}
+h3{margin:0 0 12px;font:700 13px Inter,sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+input,select,button.go,button.alt{font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);backdrop-filter:blur(10px)}
+button.go{background:var(--gold);color:#fff8ea;font-weight:700;border-color:var(--gold);cursor:pointer}[data-theme=dark] button.go{color:#2d2118}
+button.alt{color:var(--gold);cursor:pointer}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:14px}
+.card{background:var(--card);backdrop-filter:blur(14px);border-radius:18px;padding:18px;border:1px solid var(--ln);box-shadow:var(--sh);margin-bottom:14px;animation:up .4s ease both}.grid .card{margin:0}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:14px}
+.stat{background:var(--card);backdrop-filter:blur(14px);border-radius:18px;padding:16px;border:1px solid var(--ln);box-shadow:var(--sh);animation:up .4s ease both}
+.stat b{display:block;font:800 30px Inter,sans-serif;color:var(--gold);letter-spacing:-1px}.stat small{color:var(--mu)}
+.ins li{margin:8px 0;line-height:1.5}ul{padding-left:18px;margin:0}
+.row,.r2,.cr,.mi{font:13px Inter,sans-serif}.row{display:grid;grid-template-columns:1fr 34px 90px 40px;gap:8px;align-items:center;margin:7px 0}
+.r2{display:grid;grid-template-columns:1fr 46px 46px 70px;gap:8px;margin:6px 0}.r2.h{color:var(--mu);font-size:11px}.tg{color:var(--gold);font-weight:700}
+.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seg{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--ln)}.seg i{display:block;height:100%}
+#st{color:var(--mu);margin:8px 0 14px}canvas{max-height:260px}
+.cr{display:grid;grid-template-columns:1.5fr 54px 70px 1fr 1fr;gap:8px;align-items:center;padding:10px;border-radius:12px;cursor:pointer}.cr:hover,.cr.on,.mi:hover,.mi.on{background:var(--hl)}
+.mi{padding:10px;border-radius:12px;cursor:pointer}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,400px);aspect-ratio:1;border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
+.sq{display:flex;align-items:center;justify-content:center}.sq.l{background:#f0d9b5}.sq.d{background:#b58863}.sq img{width:92%;height:92%}
+.sq.pl{box-shadow:inset 0 0 0 4px #d6453a}.sq.bs{box-shadow:inset 0 0 0 4px #3f9b3f}
+.rp{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}.tx{flex:1;min-width:220px;line-height:1.55}
+body[data-tab=ov] [data-p]:not([data-p=ov]),body[data-tab=open] [data-p]:not([data-p=open]),body[data-tab=mis] [data-p]:not([data-p=mis]),body[data-tab=opp] [data-p]:not([data-p=opp]){display:none!important}
+@media(max-width:760px){nav{top:auto;width:auto;right:0;flex-direction:row;padding:8px;justify-content:space-around}.lg{display:none}#th{margin:0}nav button{padding:10px 8px;font-size:12px;text-align:center}main{margin:0;padding:14px 12px 90px}.cr{grid-template-columns:1.4fr 50px 60px 1fr}.cr span:last-child{display:none}}
+</style></head><body>
+<nav id="nav"><div class="lg">Chess<span>Lab</span></div><button data-t="ov">▦ Overview</button><button data-t="open">♞ Openings</button><button data-t="mis">✦ Mistakes</button><button data-t="opp">⚔ Opponent</button><button id="th">◐ Theme</button></nav><main>
+<div class="bar">
+<input id="u" placeholder="your username"><input id="u2" placeholder="opponent (optional)">
+<select id="m"><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12" selected>Last 12 months</option><option value="0">All history</option></select>
+<select id="tc"><option value="all">All time controls</option><option>rapid</option><option>blitz</option><option>bullet</option><option>daily</option></select>
+<button class="go" id="go">Analyze</button></div>
+<div id="coach" data-p="mis" hidden>
+<div class="stats" id="cs"></div>
+<div class="grid"><div class="card"><h3>What kind of errors cost you games</h3><div id="cc"></div></div>
+<div class="card"><h3>Where your losses turn</h3><div id="cp"></div></div></div>
+<div class="card"><h3>Which openings you lose in, and why (click one)</h3>
+<div class="cr" style="cursor:default;color:var(--mu)"><span>Opening</span><span>Color</span><span>Losses</span><span>Turned in</span><span>Top cause</span></div><div id="ct"></div></div>
+<div class="card" id="cd" hidden></div></div>
+<div id="opd" data-p="open" hidden><div class="card"><h3>Where you leave theory (engine, your analyzed games)</h3><div id="lt"></div></div><div class="card"><h3>Traps</h3><div id="tr"></div></div></div>
+<div id="st">Enter any username: yours to find your weak spots, an opponent's to prepare against them.</div>
+<div id="out" hidden>
+<div class="stats" id="stats" data-p="ov"></div>
+<div class="card" id="h2h" data-p="opp" hidden></div>
+<div class="card" data-p="ov"><h3>Key findings</h3><ul class="ins" id="ins"></ul></div>
+<div class="grid" data-p="ov"><div class="card"><h3 id="rt">Rating</h3><canvas id="c1"></canvas></div>
+<div class="card"><h3>Results by color and time control</h3><canvas id="c2"></canvas></div></div>
+<div class="grid" data-p="ov"><div class="card"><h3>Score by hour of day (min 5 games)</h3><canvas id="c3"></canvas></div>
+<div class="card"><h3>How the losses happen</h3><canvas id="c4"></canvas></div></div>
+<div class="card" data-p="open"><h3>First moves (your games)</h3><div class="grid" id="fmb"></div></div>
+<div class="card" data-p="open"><h3>Opening explorer</h3>
+<input id="q" placeholder="Filter, e.g. Sicilian, London, Caro" style="width:100%;margin-bottom:10px">
+<div class="grid" style="margin:0"><div><b>As White</b><div id="ow"></div></div><div><b>As Black</b><div id="ob"></div></div></div></div>
+</div>
+<script src="chesslab_data.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DRAW=['agreed','repetition','stalemate','insufficient','50move','timevsinsufficient'];
+const grp=(a,k)=>a.reduce((m,g)=>((m[g[k]]=m[g[k]]||[]).push(g),m),{});
+const sc=a=>a.reduce((s,g)=>s+g.s,0)/a.length,pc=x=>Math.round(x*100);
+let ALL=[],OPP=[],U='',V='',charts={};
+Chart.defaults.color='#5a4330';Chart.defaults.borderColor='#e0cfae';
+try{$('#u').value=localStorage.getItem('cl_u')||''}catch(e){}
+function fam(n){const w=n.split(' ');const i=w.findIndex(t=>/^(Defense|Opening|Game|Gambit|Attack|System|Countergambit)$/.test(t));return(i>=0?w.slice(0,i+1):w.slice(0,2)).join(' ')||'Unknown'}
+function oname(pgn){const m=pgn.match(/\[ECOUrl "([^"]+)"/);if(!m)return'Unknown';const t=[];for(const x of m[1].split('/').pop().split('-')){if(/^\d+\./.test(x))break;t.push(x)}return t.join(' ')||'Unknown'}
+async function fetchG(U,n){
+ const r=await fetch(`https://api.chess.com/pub/player/${U}/games/archives`);
+ if(!r.ok)throw new Error('User not found: '+U);
+ const urls=(await r.json()).archives;
+ const res=await Promise.all((n?urls.slice(-n):urls).map(u=>fetch(u).then(x=>x.json()).catch(()=>({games:[]}))));
+ return res.flatMap(x=>x.games||[]).filter(g=>g.rules==='chess'&&g.pgn).map(g=>{
+  const w=g.white.username.toLowerCase()===U,me=w?g.white:g.black,op=oname(g.pgn);
+  const s=me.result==='win'?1:DRAW.includes(me.result)?.5:0;
+  return{w,s,r:s===0?me.result:'',tc:g.time_class,t:g.end_time,h:new Date(g.end_time*1000).getHours(),rt:me.rating,
+   o:(w?g.black:g.white).username.toLowerCase(),acc:g.accuracies?(w?g.accuracies.white:g.accuracies.black):null,op,fam:fam(op),m1:(g.pgn.match(/\n1\. (\S+)/)||[])[1],m2:(g.pgn.match(/\s1\.\.\. (\S+)/)||[])[1]}}).sort((a,b)=>a.t-b.t);
+}
+async function load(){
+ U=$('#u').value.trim().toLowerCase();V=$('#u2').value.trim().toLowerCase();if(!U)return;
+ try{localStorage.setItem('cl_u',U)}catch(e){}
+ $('#st').textContent='Downloading games...';$('#out').hidden=true;
+ try{
+  const n=+$('#m').value;
+  ALL=await fetchG(U,n);OPP=V?await fetchG(V,n):[];
+  if(!ALL.length){$('#st').textContent='No games found.';return}
+  $('#st').textContent=`${ALL.length} games loaded for ${U}`+(V?` and ${OPP.length} for ${V}.`:'.');render();
+ }catch(e){$('#st').textContent='Error: '+e.message}
+}
+const rec=a=>`${a.filter(g=>g.s===1).length}W ${a.filter(g=>g.s===.5).length}D ${a.filter(g=>g.s===0).length}L`;
+function h2h(){
+ const el=$('#h2h');el.hidden=!OPP.length;if(!OPP.length)return;
+ const f=$('#tc').value,fl=a=>f==='all'?a:a.filter(g=>g.tc===f),M=fl(ALL),O=fl(OPP),D=M.filter(g=>g.o===V);
+ let h=`<h3>Head-to-head: ${esc(U)} vs ${esc(V)}</h3>`;
+ h+=D.length?`<p>Direct games: <b>${D.length}</b>. Your record: <b>${rec(D)}</b> (${pc(sc(D))}%).</p>`:'<p>No direct games between you in this period.</p>';
+ const lo=O.filter(g=>g.s===0),to=lo.filter(g=>g.r==='timeout').length,hab=[];
+ if(lo.length)hab.push(`${pc(to/lo.length)}% of their losses are on time`);
+ const tl=O.filter((g,i)=>i&&O[i-1].s===0&&g.t-O[i-1].t<3600);
+ if(tl.length>=10)hab.push(`after a loss they score ${pc(sc(tl))}% in their next game (tilt check, ${tl.length} games)`);
+ hab.push('their latest rating: '+O[O.length-1].rt);
+ h+=`<p>About ${esc(V)}: ${hab.join('; ')}.</p>`;
+ const tips=[];
+ [['White',true],['Black',false]].forEach(([nm,c])=>{
+  const T=O.filter(g=>g.w!==c),m=Object.entries(grp(T,'fam')).filter(x=>x[1].length>=3).sort((a,b)=>b[1].length-a[1].length).slice(0,8);
+  h+=`<div style="margin-top:12px"><b>When you play ${nm}, they play Black:</b><div class="r2 h"><span>Opening</span><span>they play</span><span>they score</span><span>you score</span></div>`;
+  m.forEach(([k,a])=>{const mine=M.filter(g=>g.w===c&&g.fam===k),t=a.length>=4&&sc(a)<.45;
+   h+=`<div class="r2 ${t?'tg':''}"><span class="n">${esc(k)}</span><span>${pc(a.length/T.length)}%</span><span>${pc(sc(a))}%</span><span>${mine.length?pc(sc(mine))+'% ('+mine.length+')':'-'}</span></div>`;
+   if(a.length>=4&&sc(a)<.45)tips.push(`As ${nm}, they often reach <b>${esc(k)}</b> and score only ${pc(sc(a))}% (${a.length} games)${mine.length?`; you score ${pc(sc(mine))}% there`:''}. Steer toward it.`);
+   if(a.length>=4&&sc(a)>.62)tips.push(`As ${nm}, be ready for <b>${esc(k)}</b>: they score ${pc(sc(a))}% (${a.length} games). Prepare a safe line.`)});
+  h+='</div>'});
+ el.innerHTML=h+(tips.length?`<div style="margin-top:12px"><b>Game plan</b><ul class="ins">${tips.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'');
+}
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart($('#'+id),cfg)}
+function render(){
+ const f=$('#tc').value,G=f==='all'?ALL:ALL.filter(g=>g.tc===f);
+ if(!G.length){$('#st').textContent='No games in that time control.';$('#out').hidden=true;return}
+ $('#out').hidden=false;
+ const w=G.filter(g=>g.s===1).length,d=G.filter(g=>g.s===.5).length,l=G.length-w-d,ac=G.filter(g=>g.acc);
+ $('#stats').innerHTML=[[G.length,'games'],[pc(sc(G))+'%','score'],[w+'/'+d+'/'+l,'W / D / L'],
+  [G[G.length-1].rt,'latest rating'],[ac.length?(ac.reduce((s,g)=>s+g.acc,0)/ac.length).toFixed(1)+'%':'n/a','avg accuracy']]
+  .map(x=>`<div class="stat"><b>${x[0]}</b><small>${x[1]}</small></div>`).join('');
+ // rating
+ const rc=f==='all'?Object.entries(grp(G,'tc')).sort((a,b)=>b[1].length-a[1].length)[0][0]:f,R=G.filter(g=>g.tc===rc);
+ $('#rt').textContent='Rating over time ('+rc+')';
+ mk('c1',{type:'line',data:{labels:R.map(g=>new Date(g.t*1000).toLocaleDateString()),datasets:[{data:R.map(g=>g.rt),borderColor:'#8b5a2b',pointRadius:0,tension:.25}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:6}}}}});
+ // results by color/tc
+ const cats=[['White',G.filter(g=>g.w)],['Black',G.filter(g=>!g.w)],...Object.entries(grp(G,'tc'))].filter(x=>x[1].length);
+ const P=(a,v)=>pc(a.filter(g=>g.s===v).length/a.length);
+ mk('c2',{type:'bar',data:{labels:cats.map(x=>x[0]+' ('+x[1].length+')'),datasets:[['Win',1,'#5b8c3a'],['Draw',.5,'#b9ab94'],['Loss',0,'#b5442f']].map(([n,v,c])=>({label:n,backgroundColor:c,data:cats.map(x=>P(x[1],v))}))},options:{indexAxis:'y',scales:{x:{stacked:true,max:100},y:{stacked:true}}}});
+ // hours
+ const H=grp(G,'h'),hs=[...Array(24).keys()];
+ mk('c3',{type:'bar',data:{labels:hs,datasets:[{data:hs.map(h=>H[h]&&H[h].length>=5?pc(sc(H[h])):null),backgroundColor:hs.map(h=>H[h]&&sc(H[h])>=.5?'#5b8c3a':'#b5442f')}]},options:{plugins:{legend:{display:false}},scales:{y:{min:0,max:100}}}});
+ // losses
+ const LS=G.filter(g=>g.s===0),LR=Object.entries(grp(LS,'r')).sort((a,b)=>b[1].length-a[1].length);
+ mk('c4',{type:'doughnut',data:{labels:LR.map(x=>x[0]),datasets:[{data:LR.map(x=>x[1].length),backgroundColor:['#b5442f','#8b5a2b','#c9942b','#6b8e6b','#b9ab94']}]}});
+ // insights
+ const L=[];
+ [['White',true],['Black',false]].forEach(([nm,c])=>{const e=Object.entries(grp(G.filter(g=>g.w===c),'fam')).filter(x=>x[1].length>=5).sort((a,b)=>sc(a[1])-sc(b[1]))[0];
+  if(e)L.push(`Weakest opening as ${nm}: <b>${esc(e[0])}</b>, ${pc(sc(e[1]))}% over ${e[1].length} games.`)});
+ const to=LS.filter(g=>g.r==='timeout').length;
+ if(LS.length&&to/LS.length>.15)L.push(`<b>${pc(to/LS.length)}%</b> of losses are on time: a clock-management leak.`);
+ const hh=hs.filter(h=>H[h]&&H[h].length>=8).sort((a,b)=>sc(H[a])-sc(H[b]));
+ if(hh.length>2)L.push(`Worst hour: <b>${hh[0]}:00</b> (${pc(sc(H[hh[0]]))}%). Best: <b>${hh[hh.length-1]}:00</b> (${pc(sc(H[hh[hh.length-1]]))}%).`);
+ const W=G.filter(g=>g.w),B=G.filter(g=>!g.w);
+ if(W.length>=20&&B.length>=20&&Math.abs(sc(W)-sc(B))>.08)L.push(`Big color gap: ${pc(sc(W))}% as White vs ${pc(sc(B))}% as Black.`);
+ if(ac.length>=10){const lo=ac.filter(g=>g.s===0);if(lo.length>=5)L.push(`Average accuracy in losses: <b>${(lo.reduce((s,g)=>s+g.acc,0)/lo.length).toFixed(1)}%</b>.`)}
+ $('#ins').innerHTML=L.map(x=>`<li>${x}</li>`).join('')||'<li>Not enough games for findings yet.</li>';
+ openings(G);firstMoves(G);h2h();
+}
+function openings(G){
+ const q=$('#q').value.toLowerCase();
+ [['#ow',true],['#ob',false]].forEach(([id,c])=>{
+  const sub=G.filter(g=>g.w===c&&g.op.toLowerCase().includes(q)),m=Object.entries(grp(sub,'fam')).sort((a,b)=>b[1].length-a[1].length).slice(0,12);
+  $(id).innerHTML=m.map(([k,a])=>{const w=a.filter(g=>g.s===1).length,d=a.filter(g=>g.s===.5).length,l=a.length-w-d,n=a.length;
+   return`<div class="row"><span class="n" title="${esc(k)}">${esc(k)}</span><span>${n}</span><span class="seg"><i style="width:${100*w/n}%;background:var(--win)"></i><i style="width:${100*d/n}%;background:var(--dr)"></i><i style="width:${100*l/n}%;background:var(--loss)"></i></span><span>${pc(sc(a))}%</span></div>`}).join('')||'<small>No games.</small>'});
+}
+
+/* ---------- Coach (engine data from chess_tool.py) ---------- */
+const D=window.CL_DATA,GL={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟\uFE0E'},cnt=a=>a.reduce((m,x)=>(m[x]=(m[x]||0)+1,m),{});
+const WHY={'hung piece':'You left a piece undefended. Before every move ask: what does this move leave unprotected?','fork':'Your move allowed a fork (one enemy piece hitting two of yours). Scan for squares where a knight or queen can attack two things.','skewer':'A skewer: your valuable piece was attacked with another piece behind it. Watch long diagonals, files and ranks.','pin':'A pin: one of your pieces could not move without exposing a bigger one. Unpin early or avoid lines facing your king or queen.','back-rank mate':'Back-rank weakness. Make luft (h3 or h6) once your rooks leave the back rank.','allowed mate':'Your move allowed a forced mate. Check every enemy check and capture before moving.','lost exchange':'You lost material in an unequal trade. Count attackers and defenders first.','missed mate':'You had a forced mate. Look at all checks first.','missed free piece':'A free piece was available. Check every capture and ask: is it defended?','missed fork':'You could have forked two pieces. Look for squares attacking two targets.','positional':'No single tactic: the move simply worsened your position. Compare 2-3 candidate moves.'};
+function board(fen,flip,pl,bs){const c=[];fen.split(' ')[0].split('/').forEach((row,r)=>{let f=0;for(const ch of row){if(/\d/.test(ch))for(let i=0;i<+ch;i++)c.push({id:'abcdefgh'[f]+(8-r),p:'',l:(r+f++)%2===0});else c.push({id:'abcdefgh'[f]+(8-r),p:ch,l:(r+f++)%2===0})}});
+ if(flip)c.reverse();return'<div class="bd">'+c.map(x=>`<div class="sq ${x.l?'l':'d'} ${pl&&pl.includes(x.id)?'pl':''} ${bs&&bs.includes(x.id)?'bs':''}">${x.p?`<img alt="" src="https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/cburnett/${x.p===x.p.toUpperCase()?'w':'b'}${x.p.toUpperCase()}.svg">`:''}</div>`).join('')+'</div>'}
+const sqs=u=>u?[u.slice(0,2),u.slice(2,4)]:[];
+function barlist(el,o,tot){$(el).innerHTML=Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="grid-template-columns:130px 1fr 40px"><span>${esc(k)}</span><span class="seg"><i style="width:${100*v/tot}%;background:var(--gold)"></i></span><span>${v}</span></div>`).join('')}
+let ROWS=[],CUR=[];
+function coach(){
+ if(!D||!D.games||!D.games.length)return;$('#coach').hidden=false;$('#opd').hidden=false;theory();traps();
+ const G=D.games,L=G.filter(g=>g.s===0&&g.tp),E=G.flatMap(g=>g.errs.filter(e=>e.loss>=150)),P=cnt(L.map(g=>g.tp.phase));
+ $('#cs').innerHTML=[[G.length,'games analyzed'],[L.length,'losses with a turning point'],[P.opening||0,'turned in opening'],[P.middlegame||0,'turned in middlegame'],[P.endgame||0,'turned in endgame']].map(x=>`<div class="stat"><b>${x[0]}</b><small>${x[1]}</small></div>`).join('');
+ barlist('#cc',cnt(E.map(e=>e.mot)),E.length||1);barlist('#cp',{opening:P.opening||0,middlegame:P.middlegame||0,endgame:P.endgame||0},L.length||1);
+ const by={};G.forEach(g=>{const k=g.fam+'|'+(g.w?'White':'Black');(by[k]=by[k]||{all:[],lost:[]}).all.push(g);if(g.s===0&&g.tp)by[k].lost.push(g)});
+ ROWS=Object.entries(by).filter(x=>x[1].lost.length>=2).sort((a,b)=>b[1].lost.length-a[1].lost.length).slice(0,15);
+ $('#ct').innerHTML=ROWS.map(([k,v],i)=>{const[f,c]=k.split('|'),p=cnt(v.lost.map(g=>g.tp.phase)),n=v.lost.length,mc=Object.entries(cnt(v.lost.map(g=>g.tp.mot))).sort((a,b)=>b[1]-a[1])[0][0];
+  return`<div class="cr" id="r${i}" onclick="detail(${i})"><span class="n">${esc(f)}</span><span>${c}</span><span>${n}/${v.all.length}</span><span class="seg"><i style="width:${100*(p.opening||0)/n}%;background:#c9942b" title="opening"></i><i style="width:${100*(p.middlegame||0)/n}%;background:#8b5a2b" title="middlegame"></i><i style="width:${100*(p.endgame||0)/n}%;background:#4a3222" title="endgame"></i></span><span>${esc(mc)}</span></div>`}).join('')||'<small>Not enough losses yet: analyze more games.</small>';
+}
+function detail(i){
+ document.querySelectorAll('.cr.on').forEach(e=>e.classList.remove('on'));$('#r'+i).classList.add('on');
+ const[k,v]=ROWS[i],[f,c]=k.split('|'),lines=Object.entries(v.all.reduce((m,g)=>{const l=g.mv.slice(0,8).join(' ');(m[l]=m[l]||[]).push(g);return m},{})).sort((a,b)=>b[1].length-a[1].length).slice(0,5);
+ CUR=v.lost;const el=$('#cd');el.hidden=false;
+ el.innerHTML=`<h3>${esc(f)} as ${c}</h3><p><b>Your most common lines</b> (first 4 moves each):</p><ul>${lines.map(([l,a])=>`<li>${esc(l)}: ${a.length} games, ${rec(a)}</li>`).join('')}</ul>
+ <p><b>Your turning-point mistakes</b>: pick one, find the best move, then reveal.</p><div class="grid"><div>${CUR.map((g,j)=>`<div class="mi" id="m${j}" onclick="show(${j},0)">Move ${g.tp.n} vs ${esc(g.o)}: ${esc(g.tp.san)} (${esc(g.tp.mot)}, ${(g.tp.loss/100).toFixed(1)} pawns)</div>`).join('')}</div><div id="rp"></div></div>`;
+ show(0,0);el.scrollIntoView({behavior:'smooth'});
+}
+function show(j,ans){
+ document.querySelectorAll('.mi.on').forEach(e=>e.classList.remove('on'));$('#m'+j).classList.add('on');
+ const g=CUR[j],m=g.tp;
+ $('#rp').innerHTML=`<div class="rp">${board(m.fen,!g.w,ans?sqs(m.uci):0,ans?sqs(m.bu):0)}<div class="tx"><p>Move ${m.n}, you play ${g.w?'White':'Black'}. Eval before: ${(m.ev/100).toFixed(1)}.</p>`+(ans?`<p>You played <b style="color:#b5442f">${esc(m.san)}</b> (red). Better: <b style="color:#3f7f3f">${esc(m.best||'?')}</b> (green). It cost ${(m.loss/100).toFixed(1)} pawns.</p><p><b>${esc(m.mot)}:</b> ${WHY[m.mot]||''}</p><p><a href="${esc(g.u)}" target="_blank">Open the game on chess.com</a></p>`:`<p>What would you play here?</p><button onclick="show(${j},1)">Show answer</button>`)+'</div></div>';
+}
+const line=(k,a)=>`<div class="row"><span class="n">${esc(k)}</span><span>${a.length}</span><span class="seg"><i style="width:${100*a.filter(g=>g.s===1).length/a.length}%;background:var(--win)"></i><i style="width:${100*a.filter(g=>g.s===.5).length/a.length}%;background:var(--dr)"></i><i style="width:${100*a.filter(g=>g.s===0).length/a.length}%;background:var(--loss)"></i></span><span>${pc(sc(a))}%</span></div>`;
+function firstMoves(G){let h='';
+ [['White',true],['Black',false]].forEach(([nm,c])=>{const S=G.filter(g=>g.w===c&&g.m1),m=Object.entries(grp(S,'m1')).sort((a,b)=>b[1].length-a[1].length);
+  h+=`<div><b>As ${nm}${c?'':' (their first move, then your reply)'}</b>`;
+  if(c)h+=m.slice(0,5).map(([k,a])=>line('1.'+k,a)).join('');
+  else m.slice(0,4).forEach(([k,a])=>{h+=`<div style="margin-top:8px;color:var(--mu)">vs 1.${esc(k)}</div>`+Object.entries(grp(a.filter(g=>g.m2),'m2')).sort((x,y)=>y[1].length-x[1].length).slice(0,3).map(([k2,b])=>line('1...'+k2,b)).join('')});
+  h+='</div>'});$('#fmb').innerHTML=h}
+function theory(){const by={};D.games.forEach(g=>{const k=g.fam+'|'+(g.w?'White':'Black');(by[k]=by[k]||[]).push(g)});
+ const T='grid-template-columns:1.3fr 50px 80px 1.5fr',rows=Object.entries(by).filter(x=>x[1].length>=4).sort((a,b)=>b[1].length-a[1].length).slice(0,10).map(([k,a])=>{const w=k.endsWith('White'),dr=[];
+  a.forEach(g=>{for(let p=w?0:1;p<Math.min(23,g.evs.length-1);p+=2)if(g.evs[p+1]-g.evs[p]<=-80){dr.push(Math.floor(p/2)+1+(w?'. ':'... ')+g.mv[p]);break}});
+  const e=a.filter(g=>g.evs[12]!==undefined).map(g=>g.evs[12]),av=e.length?e.reduce((s,x)=>s+x,0)/e.length/100:null,mp=Object.entries(cnt(dr)).sort((x,y)=>y[1]-x[1])[0];
+  return`<div class="r2" style="${T}"><span class="n">${esc(k.replace('|',' as '))}</span><span>${a.length}</span><span>${av===null?'-':(av>0?'+':'')+av.toFixed(1)}</span><span>${mp?`slip: <b>${esc(mp[0])}</b> (${mp[1]}x)`:'no clear slip'}</span></div>`});
+ $('#lt').innerHTML=`<div class="r2 h" style="${T}"><span>Opening</span><span>games</span><span>eval @ move 6</span><span>Most common move that drops the eval</span></div>`+(rows.join('')||'<small>Needs 4+ games per opening.</small>')}
+const TR=[['Scholar’s mate','w','e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#'],['Fried Liver Attack','w','e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7'],['Légal’s mate','w','e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1'],['Petroff queen trap','w','e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6 Nc6+'],['Englund Gambit trap','b','d4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+'],['Blackburne Shilling','b','e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5'],['Elephant trap','b','d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5'],['Albin Lasker trap','b','d4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+'],['Early queen (punish it)','b','e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6']];
+function traps(){const G=D.games,fell=[],set=[];
+ TR.forEach(t=>{const a=G.filter(g=>g.w===(t[1]==='b')&&g.mv.join(' ').startsWith(t[2]));if(a.length)fell.push(`<li><b>${t[0]}</b>: ${a.length} game(s), ${rec(a)}</li>`);
+  const f4=t[2].split(' ').slice(0,4).join(' ');if(G.some(g=>g.w===(t[1]==='w')&&g.mv.slice(0,4).join(' ')===f4))set.push(`<li><b>${t[0]}</b>: <small>${t[2]}</small></li>`)});
+ $('#tr').innerHTML=`<b>Traps you fell into</b>${fell.length?`<ul>${fell.join('')}</ul>`:'<p>None in your analyzed games.</p>'}<p><b>Traps you could set</b> (they start from lines you already play)</p>${set.length?`<ul>${set.join('')}</ul>`:'<p>None yet.</p>'}`}
+/* ---------- tabs & theme ---------- */
+function tab(t){document.body.dataset.tab=t;document.querySelectorAll('#nav [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));try{localStorage.setItem('cl_t',t)}catch(e){}}
+document.querySelectorAll('#nav [data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('cl_th',t)}catch(e){}const c=getComputedStyle(document.documentElement);Chart.defaults.color=c.getPropertyValue('--mu').trim();Chart.defaults.borderColor=c.getPropertyValue('--ln').trim();if(ALL.length)render()}
+$('#th').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+let t0='',t1='';try{t0=localStorage.getItem('cl_th');t1=localStorage.getItem('cl_t')}catch(e){}
+theme(t0||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));tab(t1||(D?'mis':'ov'));coach();
+$('#go').onclick=load;$('#u').onkeydown=e=>{if(e.key==='Enter')load()};
+$('#tc').onchange=()=>ALL.length&&render();$('#q').oninput=()=>ALL.length&&openings($('#tc').value==='all'?ALL:ALL.filter(g=>g.tc===$('#tc').value));
+</script></main></body></html>
